@@ -1815,8 +1815,8 @@
     lines.push("");
     lines.push("SOUHRN");
     lines.push("Celkem potahů;" + allTimeTotal());
-    lines.push("Průměr / den (7 dní);" + recentAvg(7).toFixed(1));
-    lines.push("Průměr / den (365 dní);" + recentAvg(365).toFixed(1));
+    lines.push("Průměr / den (7 dní);" + recentAvg(7).toFixed(1).replace(".", ","));
+    lines.push("Průměr / den (365 dní);" + recentAvg(365).toFixed(1).replace(".", ","));
     lines.push("Dnes;" + dayTotal(startOfDay(new Date())));
     lines.push("Vynechaných dní celkem (nepočítáno do měření);" + data.excludedDays.length);
     lines.push("");
@@ -2692,6 +2692,6 @@
   try { localStorage.setItem("vapetrack_test", "1"); localStorage.removeItem("vapetrack_test"); } catch(e){ warnStorage(); }
 })();
 </script>
-<script data-goatcounter="https://vapetrack.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://vapetrack.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 </body>
 </html>

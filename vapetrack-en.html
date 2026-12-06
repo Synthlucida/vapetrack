@@ -1803,39 +1803,39 @@
   // ---------- CSV export ----------
   function csvEscape(v){
     v = (v == null) ? "" : String(v);
-    if(/[;"\n]/.test(v)) v = '"' + v.replace(/"/g,'""') + '"';
+    if(/[,;"\n]/.test(v)) v = '"' + v.replace(/"/g,'""') + '"';
     return v;
   }
 
   function exportCSV(){
     var lines = [];
     lines.push("VAPETRACK \u2013 data export");
-    lines.push("Generated;" + csvEscape(new Date().toLocaleString("en-US")));
+    lines.push("Generated," + csvEscape(new Date().toLocaleString("en-US")));
     lines.push("");
     lines.push("SUMMARY");
-    lines.push("Total puffs;" + allTimeTotal());
-    lines.push("Average / day (7 days);" + recentAvg(7).toFixed(1));
-    lines.push("Average / day (365 days);" + recentAvg(365).toFixed(1));
-    lines.push("Today;" + dayTotal(startOfDay(new Date())));
-    lines.push("Excluded days total (not counted in measurement);" + data.excludedDays.length);
+    lines.push("Total puffs," + allTimeTotal());
+    lines.push("Average / day (7 days)," + recentAvg(7).toFixed(1));
+    lines.push("Average / day (365 days)," + recentAvg(365).toFixed(1));
+    lines.push("Today," + dayTotal(startOfDay(new Date())));
+    lines.push("Excluded days total (not counted in measurement)," + data.excludedDays.length);
     lines.push("");
     lines.push("LAST 14 DAYS");
-    lines.push(["Date","Day","Count","Excluded"].map(csvEscape).join(";"));
+    lines.push(["Date","Day","Count","Excluded"].map(csvEscape).join(","));
     var totals = dailyTotals(14);
     for(var i=0;i<totals.length;i++){
       var t = totals[i];
       var dateStr = (t.date.getMonth()+1)+"/"+t.date.getDate()+"/"+t.date.getFullYear();
-      lines.push([dateStr, DAY_ABBR[t.date.getDay()], t.total, t.excluded ? "yes" : "no"].map(csvEscape).join(";"));
+      lines.push([dateStr, DAY_ABBR[t.date.getDay()], t.total, t.excluded ? "yes" : "no"].map(csvEscape).join(","));
     }
     lines.push("");
     lines.push("ENTRY HISTORY");
-    lines.push(["Date","Time","Count"].map(csvEscape).join(";"));
+    lines.push(["Date","Time","Count"].map(csvEscape).join(","));
     var sorted = data.entries.slice().sort(function(a,b){ return a.ts - b.ts; });
     for(var j=0;j<sorted.length;j++){
       var e = sorted[j];
       var d = new Date(e.ts);
       var ds = (d.getMonth()+1)+"/"+d.getDate()+"/"+d.getFullYear();
-      lines.push([ds, formatTime(e.ts), e.count].map(csvEscape).join(";"));
+      lines.push([ds, formatTime(e.ts), e.count].map(csvEscape).join(","));
     }
 
     var csvContent = "\uFEFF" + lines.join("\r\n");
@@ -2688,6 +2688,6 @@
   try { localStorage.setItem("vapetrack_test", "1"); localStorage.removeItem("vapetrack_test"); } catch(e){ warnStorage(); }
 })();
 </script>
-<script data-goatcounter="https://vapetrack.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://vapetrack.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 </body>
 </html>
