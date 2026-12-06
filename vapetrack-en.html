@@ -861,6 +861,7 @@
           <li>Your busiest hour of the day</li>
           <li>Gaps between puffs – the average time between consecutive entries per day (last 14 days), plus the overall average, shortest, and longest gap; long overnight gaps (over 3h) are excluded</li>
           <li>Averages only count from the day of your first entry, so days before you started using the app don't skew them</li>
+          <li>Today only counts toward averages and the weekly trend once it's over – an unfinished day would otherwise make every morning look like a big drop</li>
         </ul>
 
         <div class="info-section-title">Days off vaping</div>
@@ -1172,6 +1173,25 @@
       count++;
     }
     return count ? sum/count : 0;
+  }
+  // today hasn't ended yet, so it isn't part of averages or the trend (same rule as XP);
+  // on the very first day of use, when there's nothing else, today is used instead
+  function hasCountedDays(startDaysAgo, endDaysAgo){
+    var today = startOfDay(new Date());
+    for(var i=endDaysAgo;i<=startDaysAgo;i++){
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate()-i);
+      if(!isExcludedDay(d) && !isBeforeTracking(d)) return true;
+    }
+    return false;
+  }
+  function recentAvg(days){
+    return hasCountedDays(days, 1) ? rangeAvg(days, 1) : rangeAvg(0, 0);
+  }
+  // is there a whole previous week (days 8–14 back) to compare with?
+  function hasPrevWeek(){
+    var f = getFirstDay();
+    if(!f) return false;
+    return Math.round((startOfDay(new Date()) - f) / 86400000) >= 8;
   }
   function allTimeTotal(){
     var sum=0;
@@ -1579,8 +1599,8 @@
     if(state.streakDays >= 14) return pickFromPool(XP_SLOGANS.legendary);
     if(state.streakDays >= 7) return pickFromPool(XP_SLOGANS.onFire);
     if(state.streakDays >= 3) return pickFromPool(XP_SLOGANS.momentum);
-    var hasOlder = data.entries.some(function(e){ return e.ts < Date.now() - 7*86400000; });
-    var thisW = rangeAvg(6,0), prevW = rangeAvg(13,7);
+    var hasOlder = hasPrevWeek();
+    var thisW = recentAvg(7), prevW = rangeAvg(14,8);
     if(hasOlder && prevW > 0 && thisW < prevW*0.95) return pickFromPool(XP_SLOGANS.progress);
     if(hasOlder && prevW > 0 && thisW > prevW*1.05) return pickFromPool(XP_SLOGANS.gentle);
     return pickFromPool(XP_SLOGANS.neutral);
@@ -1794,8 +1814,8 @@
     lines.push("");
     lines.push("SUMMARY");
     lines.push("Total puffs;" + allTimeTotal());
-    lines.push("Average / day (7 days);" + rangeAvg(6,0).toFixed(1));
-    lines.push("Average / day (365 days);" + rangeAvg(364,0).toFixed(1));
+    lines.push("Average / day (7 days);" + recentAvg(7).toFixed(1));
+    lines.push("Average / day (365 days);" + recentAvg(365).toFixed(1));
     lines.push("Today;" + dayTotal(startOfDay(new Date())));
     lines.push("Excluded days total (not counted in measurement);" + data.excludedDays.length);
     lines.push("");
@@ -1832,8 +1852,8 @@
     var hourly = hourlyDistribution(7);
     var maxHourly = Math.max.apply(null, hourly.concat([1]));
     var today = dayTotal(startOfDay(new Date()));
-    var avg7 = rangeAvg(6,0);
-    var avg365 = rangeAvg(364,0);
+    var avg7 = recentAvg(7);
+    var avg365 = recentAvg(365);
     var total = allTimeTotal();
     var last = latestEntry();
 
@@ -1961,7 +1981,7 @@
 
   function renderChips(){
     document.getElementById("allTimeTotal").textContent = allTimeTotal();
-    var avg7 = rangeAvg(6,0);
+    var avg7 = recentAvg(7);
     document.getElementById("avg7").textContent = avg7.toFixed(1);
     var today = dayTotal(startOfDay(new Date()));
     var yestDay = new Date(); yestDay.setDate(yestDay.getDate()-1);
@@ -1978,9 +1998,9 @@
   }
 
   function renderTrend(){
-    var thisWeek = rangeAvg(6,0);
-    var prevWeek = rangeAvg(13,7);
-    var hasOlderData = data.entries.some(function(e){ return e.ts < Date.now() - 7*86400000; });
+    var thisWeek = recentAvg(7);
+    var prevWeek = rangeAvg(14,8);
+    var hasOlderData = hasPrevWeek();
     var body = document.getElementById("trendBody");
     var insight = document.getElementById("trendInsight");
 
@@ -2105,7 +2125,8 @@
     });
     var highlight = totals.map(function(t,i){ return i === todayIdx; });
     var excluded = totals.map(function(t){ return t.excluded; });
-    var skipAvg = totals.map(function(t){ return t.excluded || t.beforeStart; });
+    var skipAvg = totals.map(function(t, i){ return t.excluded || t.beforeStart || i === todayIdx; });
+    if(skipAvg.every(function(x){ return x; }) && !totals[todayIdx].excluded) skipAvg[todayIdx] = false;
     var tips = totals.map(function(t){
       return DAY_ABBR[t.date.getDay()] + " " + (t.date.getMonth()+1) + "/" + t.date.getDate() + ": " + t.total + " " + plural(t.total,"puff","puffs") + (t.excluded ? " · excluded from measurement" : "");
     });

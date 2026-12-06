@@ -860,6 +860,7 @@
           <li>Porovnání tohoto týdne s minulým (růst/pokles v %)</li>
           <li>Nejrušnější hodina dne</li>
           <li>Průměry se počítají až ode dne prvního záznamu, takže je nezkreslují dny, kdy jsi appku ještě nepoužíval/a</li>
+          <li>Dnešek se do průměrů a týdenního trendu započítá až po skončení dne – nedokončený den by jinak každé ráno vypadal jako velký pokles</li>
           <li>Rozestupy mezi potahy – průměrná mezera mezi jednotlivými záznamy po dnech (posl. 14 dní) a celkový průměr, nejkratší a nejdelší rozestup; dlouhé pauzy přes noc (nad 3 h) se do toho nepočítají</li>
         </ul>
 
@@ -1173,6 +1174,25 @@
       count++;
     }
     return count ? sum/count : 0;
+  }
+  // today hasn't ended yet, so it isn't part of averages or the trend (same rule as XP);
+  // on the very first day of use, when there's nothing else, today is used instead
+  function hasCountedDays(startDaysAgo, endDaysAgo){
+    var today = startOfDay(new Date());
+    for(var i=endDaysAgo;i<=startDaysAgo;i++){
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate()-i);
+      if(!isExcludedDay(d) && !isBeforeTracking(d)) return true;
+    }
+    return false;
+  }
+  function recentAvg(days){
+    return hasCountedDays(days, 1) ? rangeAvg(days, 1) : rangeAvg(0, 0);
+  }
+  // is there a whole previous week (days 8–14 back) to compare with?
+  function hasPrevWeek(){
+    var f = getFirstDay();
+    if(!f) return false;
+    return Math.round((startOfDay(new Date()) - f) / 86400000) >= 8;
   }
   function allTimeTotal(){
     var sum=0;
@@ -1580,8 +1600,8 @@
     if(state.streakDays >= 14) return pickFromPool(XP_SLOGANS.legendary);
     if(state.streakDays >= 7) return pickFromPool(XP_SLOGANS.onFire);
     if(state.streakDays >= 3) return pickFromPool(XP_SLOGANS.momentum);
-    var hasOlder = data.entries.some(function(e){ return e.ts < Date.now() - 7*86400000; });
-    var thisW = rangeAvg(6,0), prevW = rangeAvg(13,7);
+    var hasOlder = hasPrevWeek();
+    var thisW = recentAvg(7), prevW = rangeAvg(14,8);
     if(hasOlder && prevW > 0 && thisW < prevW*0.95) return pickFromPool(XP_SLOGANS.progress);
     if(hasOlder && prevW > 0 && thisW > prevW*1.05) return pickFromPool(XP_SLOGANS.gentle);
     return pickFromPool(XP_SLOGANS.neutral);
@@ -1795,8 +1815,8 @@
     lines.push("");
     lines.push("SOUHRN");
     lines.push("Celkem potahů;" + allTimeTotal());
-    lines.push("Průměr / den (7 dní);" + rangeAvg(6,0).toFixed(1));
-    lines.push("Průměr / den (365 dní);" + rangeAvg(364,0).toFixed(1));
+    lines.push("Průměr / den (7 dní);" + recentAvg(7).toFixed(1));
+    lines.push("Průměr / den (365 dní);" + recentAvg(365).toFixed(1));
     lines.push("Dnes;" + dayTotal(startOfDay(new Date())));
     lines.push("Vynechaných dní celkem (nepočítáno do měření);" + data.excludedDays.length);
     lines.push("");
@@ -1833,8 +1853,8 @@
     var hourly = hourlyDistribution(7);
     var maxHourly = Math.max.apply(null, hourly.concat([1]));
     var today = dayTotal(startOfDay(new Date()));
-    var avg7 = rangeAvg(6,0);
-    var avg365 = rangeAvg(364,0);
+    var avg7 = recentAvg(7);
+    var avg365 = recentAvg(365);
     var total = allTimeTotal();
     var last = latestEntry();
 
@@ -1962,7 +1982,7 @@
 
   function renderChips(){
     document.getElementById("allTimeTotal").textContent = allTimeTotal();
-    var avg7 = rangeAvg(6,0);
+    var avg7 = recentAvg(7);
     document.getElementById("avg7").textContent = avg7.toFixed(1);
     var today = dayTotal(startOfDay(new Date()));
     var yestDay = new Date(); yestDay.setDate(yestDay.getDate()-1);
@@ -1979,9 +1999,9 @@
   }
 
   function renderTrend(){
-    var thisWeek = rangeAvg(6,0);
-    var prevWeek = rangeAvg(13,7);
-    var hasOlderData = data.entries.some(function(e){ return e.ts < Date.now() - 7*86400000; });
+    var thisWeek = recentAvg(7);
+    var prevWeek = rangeAvg(14,8);
+    var hasOlderData = hasPrevWeek();
     var body = document.getElementById("trendBody");
     var insight = document.getElementById("trendInsight");
 
@@ -2106,7 +2126,8 @@
     });
     var highlight = totals.map(function(t,i){ return i === todayIdx; });
     var excluded = totals.map(function(t){ return t.excluded; });
-    var skipAvg = totals.map(function(t){ return t.excluded || t.beforeStart; });
+    var skipAvg = totals.map(function(t, i){ return t.excluded || t.beforeStart || i === todayIdx; });
+    if(skipAvg.every(function(x){ return x; }) && !totals[todayIdx].excluded) skipAvg[todayIdx] = false;
     var tips = totals.map(function(t){
       return DAY_ABBR[t.date.getDay()] + " " + t.date.getDate() + ". " + (t.date.getMonth()+1) + ".: " + t.total + " " + pluralCz(t.total,"potah","potahy","potahů") + (t.excluded ? " · vynecháno z měření" : "");
     });
