@@ -6,6 +6,17 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
+  // the app must not run inside someone else's page (protects buttons like "delete all data")
+  if(window.top !== window.self){
+    // hide everything inside a foreign frame and offer a link that opens the app on its own
+    document.documentElement.style.display = "none";
+    document.addEventListener("DOMContentLoaded", function(){
+      document.body.innerHTML = '<p style="font:16px sans-serif;text-align:center;margin:40px 12px"><a href="' + location.href.replace(/[<>"']/g, "") + '" target="_top" rel="noopener">VAPETRACK</a></p>';
+      document.documentElement.style.display = "";
+    });
+  }
+</script>
+<script>
   // Apply saved color theme as early as possible so the page doesn't flash
   // the default violet before switching to the saved theme.
   (function applySavedThemeEarly(){
@@ -1082,8 +1093,15 @@
 
   var data = loadData();
 
+  var storageWarned = false;
+  function warnStorage(){
+    if(storageWarned) return;
+    storageWarned = true;
+    setTimeout(function(){ showToast("⚠️ Prohlížeč neukládá data (anonymní režim nebo plné či zablokované úložiště). Záznamy se po zavření stránky ztratí – stáhni si zálohu.", 7000); }, 300);
+  }
   function saveData(){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e){}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }
+    catch(e){ warnStorage(); return false; }
   }
 
   function genId(){
@@ -1599,9 +1617,14 @@
       // after a reset/import the level can drop – sync silently so the next level-up is announced again
       data.xpLastSeenLevel = info.level;
       saveData();
-    } else if(info.level > data.xpLastSeenLevel){
+    }
+    var levelJustRose = false;
+    if(info.level > data.xpLastSeenLevel){
+      levelJustRose = true;
       data.xpLastSeenLevel = info.level;
       saveData();
+    }
+    if(info.level >= 2 && info.level === data.xpLastSeenLevel && levelJustRose){
       var card = document.getElementById("xpCard");
       if(card){
         card.classList.remove("level-up");
@@ -2615,7 +2638,11 @@
 
   // ---------- keep the view fresh (midnight rollover, returning to the app, other tabs) ----------
   function checkDayRollover(){
-    if(lastRenderDayKey !== dateKey(new Date())) renderAll();
+    if(lastRenderDayKey === dateKey(new Date())) return;
+    var now0 = startOfDay(new Date()), prev = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate()-1);
+    // calendar was showing the month that just ended -> move it to the new current month
+    if(excalViewDate.getFullYear() === prev.getFullYear() && excalViewDate.getMonth() === prev.getMonth()) excalViewDate = now0;
+    renderAll();
   }
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState === "visible"){ updateBrandDateTime(); tickRelative(); checkDayRollover(); }
@@ -2640,6 +2667,8 @@
   renderAll();
   // leftover from the old installable version
   try { localStorage.removeItem("vapetrack_install_dismissed"); } catch(e){}
+  // tell the user right away if this browser can't keep data
+  try { localStorage.setItem("vapetrack_test", "1"); localStorage.removeItem("vapetrack_test"); } catch(e){ warnStorage(); }
 })();
 </script>
 <script data-goatcounter="https://vapetrack.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
