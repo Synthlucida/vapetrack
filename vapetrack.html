@@ -732,7 +732,7 @@
       </div>
       <div class="chip">
         <div class="chip-value" id="vsYesterday">–</div>
-        <div class="chip-label">vs. včera</div>
+        <div class="chip-label" title="Dnešek do teď vs. včerejšek do stejné hodiny">vs. včera (do teď)</div>
       </div>
     </section>
 
@@ -1600,7 +1600,7 @@
     if(state.streakDays >= 14) return pickFromPool(XP_SLOGANS.legendary);
     if(state.streakDays >= 7) return pickFromPool(XP_SLOGANS.onFire);
     if(state.streakDays >= 3) return pickFromPool(XP_SLOGANS.momentum);
-    var hasOlder = hasPrevWeek();
+    var hasOlder = hasPrevWeek() && hasCountedDays(14,8) && hasCountedDays(7,1);
     var thisW = recentAvg(7), prevW = rangeAvg(14,8);
     if(hasOlder && prevW > 0 && thisW < prevW*0.95) return pickFromPool(XP_SLOGANS.progress);
     if(hasOlder && prevW > 0 && thisW > prevW*1.05) return pickFromPool(XP_SLOGANS.gentle);
@@ -1629,6 +1629,12 @@
     }
 
     document.getElementById("xpSlogan").textContent = pickSlogan(state);
+    // the joke praises progress, so it only shows after a finished day below the usual average
+    var jokeEl = document.getElementById("heroJoke");
+    if(jokeEl){
+      jokeEl.textContent = state.streakDays >= 1 ? "😄 " + pickDailyJoke() : "";
+      jokeEl.hidden = state.streakDays < 1;
+    }
 
     state.level = info.level;
     renderTrophies(state);
@@ -1719,6 +1725,10 @@
   }
 
   // ---------- backup export / import ----------
+  function localDateStamp(){
+    var d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth()<9?"0":"") + (d.getMonth()+1) + "-" + (d.getDate()<10?"0":"") + d.getDate();
+  }
   function downloadBlob(blob, filename){
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
@@ -1738,7 +1748,7 @@
       data: data
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
-    var fileDate = new Date().toISOString().slice(0,10);
+    var fileDate = localDateStamp();
     downloadBlob(blob, "vapetrack-zaloha-" + fileDate + ".json");
     showToast("Záloha stažena");
     if(!data.hasExportedBackup){
@@ -1768,6 +1778,10 @@
         return;
       }
       var cleanedEntries = cleanEntries(rawEntries);
+      if(rawEntries.length > 0 && cleanedEntries.length === 0){
+        showToast("Soubor neobsahuje žádné platné záznamy – nic se nezměnilo", 4000);
+        return;
+      }
       var droppedCount = rawEntries.length - cleanedEntries.length;
       var goal = cleanGoal(incoming.goal);
       var cleanedExcluded = cleanExcluded(incoming.excludedDays);
@@ -1841,7 +1855,7 @@
 
     var csvContent = "\uFEFF" + lines.join("\r\n");
     var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    var fileDate = new Date().toISOString().slice(0,10);
+    var fileDate = localDateStamp();
     downloadBlob(blob, "vapetrack-export-" + fileDate + ".csv");
   }
 
@@ -1971,8 +1985,6 @@
       lastSubEl.textContent = "zatím žádný záznam";
     }
     document.getElementById("undoBtn").disabled = data.entries.length === 0;
-    var jokeEl = document.getElementById("heroJoke");
-    if(jokeEl) jokeEl.textContent = "😄 " + pickDailyJoke();
   }
 
   function tickRelative(){
@@ -1986,7 +1998,13 @@
     document.getElementById("avg7").textContent = avg7.toFixed(1);
     var today = dayTotal(startOfDay(new Date()));
     var yestDay = new Date(); yestDay.setDate(yestDay.getDate()-1);
-    var yesterday = dayTotal(startOfDay(yestDay));
+    // yesterday only up to the same time of day – comparing an unfinished today with a whole yesterday
+    // would show a big "drop" every morning
+    var yestStart = startOfDay(yestDay).getTime(), yestCut = yestDay.getTime(), yesterday = 0;
+    for(var yi=0; yi<data.entries.length; yi++){
+      var ye = data.entries[yi];
+      if(ye.ts >= yestStart && ye.ts <= yestCut) yesterday += ye.count;
+    }
     var vsEl = document.getElementById("vsYesterday");
     if((yesterday === 0 && today === 0) || isExcludedDay(startOfDay(yestDay)) || isExcludedDay(startOfDay(new Date()))){
       vsEl.textContent = "–";
@@ -2001,7 +2019,8 @@
   function renderTrend(){
     var thisWeek = recentAvg(7);
     var prevWeek = rangeAvg(14,8);
-    var hasOlderData = hasPrevWeek();
+    // both weeks need at least one counted (not excluded) finished day, otherwise the % is meaningless
+    var hasOlderData = hasPrevWeek() && hasCountedDays(14,8) && hasCountedDays(7,1);
     var body = document.getElementById("trendBody");
     var insight = document.getElementById("trendInsight");
 
@@ -2190,7 +2209,7 @@
         } else {
           var level = (cell.total === 0 || max === 0) ? 0 : Math.max(1, Math.ceil(cell.total/max*4));
           div.className = "heat-cell heat-" + level;
-          div.title = dLabel + ": " + cell.total + (cell.total===1 ? " potah" : " potahů");
+          div.title = dLabel + ": " + cell.total + " " + pluralCz(cell.total,"potah","potahy","potahů");
         }
       }
       gridEl.appendChild(div);
@@ -2221,7 +2240,7 @@
       } else {
         var avg365 = countedDays > 0 ? sum365/countedDays : 0;
         var bestLabel = best ? (best.date.getDate() + ". " + (best.date.getMonth()+1) + ".: " + best.total) : "–";
-        summaryEl.textContent = "Za posledních 365 dní: " + sum365 + " potahů celkem, průměr " + avg365.toFixed(1) + " / den. Nejvíc za den: " + bestLabel + "." + excludedNote;
+        summaryEl.textContent = "Za posledních 365 dní: " + sum365 + " " + pluralCz(sum365,"potah","potahy","potahů") + " celkem, průměr " + avg365.toFixed(1) + " / den. Nejvíc za den: " + bestLabel + "." + excludedNote;
       }
     }
 
@@ -2298,7 +2317,7 @@
         btn.disabled = true;
         btn.title = dLabel;
       } else {
-        btn.title = excluded ? (dLabel + ": vynecháno z měření") : (dLabel + (total>0 ? (": " + total + (total===1?" potah":" potahů")) : ": bez záznamu"));
+        btn.title = excluded ? (dLabel + ": vynecháno z měření") : (dLabel + (total>0 ? (": " + total + " " + pluralCz(total,"potah","potahy","potahů")) : ": bez záznamu"));
         btn.addEventListener("click", (function(dayDate){ return function(){ onExcalDayClick(dayDate); }; })(d));
       }
       gridEl.appendChild(btn);
