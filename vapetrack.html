@@ -40,8 +40,8 @@
 </script>
 <meta name="theme-color" content="#0a0712">
 
-<title>VAPETRACK – Sledování potahů e-cigarety zdarma | Deník a statistiky</title>
-<meta name="description" content="Sleduj potahy z e-cigarety jedním klepnutím. Denní počet, historie, grafy vývoje, denní cíl a záloha dat – zdarma, bez registrace, přímo v prohlížeči.">
+<title>VAPETRACK – Sledování potahů e-cigarety | Deník a statistiky</title>
+<meta name="description" content="Sleduj potahy z e-cigarety jedním klepnutím. Denní počet, historie, grafy vývoje, denní cíl a záloha dat – bez registrace, přímo v prohlížeči.">
 <meta name="keywords" content="sledování potahů, e-cigareta deník, vapování statistiky, kolik potahů denně, tracker vapování, elektronická cigareta záznamník, potahy graf, vapetrack">
 <meta name="author" content="SYNTHLUCIDA">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -54,21 +54,21 @@
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VAPETRACK">
-<meta property="og:title" content="VAPETRACK – Sledování potahů e-cigarety zdarma">
-<meta property="og:description" content="Sleduj potahy z e-cigarety jedním klepnutím. Denní počet, historie, grafy vývoje, denní cíl a záloha dat – zdarma a bez registrace.">
+<meta property="og:title" content="VAPETRACK – Sledování potahů e-cigarety">
+<meta property="og:description" content="Sleduj potahy z e-cigarety jedním klepnutím. Denní počet, historie, grafy vývoje, denní cíl a záloha dat – bez registrace.">
 <meta property="og:url" content="https://synthlucida.com/vapetrack/vapetrack.html">
 <meta property="og:image" content="https://synthlucida.com/vapetrack/vapetrack-og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="VAPETRACK – sledování potahů e-cigarety zdarma">
+<meta property="og:image:alt" content="VAPETRACK – sledování potahů e-cigarety">
 <meta property="og:locale" content="cs_CZ">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="VAPETRACK – Sledování potahů e-cigarety zdarma">
-<meta name="twitter:description" content="Denní počet potahů, historie, grafy vývoje, denní cíl a záloha dat. Zdarma, bez registrace.">
+<meta name="twitter:title" content="VAPETRACK – Sledování potahů e-cigarety">
+<meta name="twitter:description" content="Denní počet potahů, historie, grafy vývoje, denní cíl a záloha dat. Bez registrace.">
 <meta name="twitter:image" content="https://synthlucida.com/vapetrack/vapetrack-og-image.png">
-<meta name="twitter:image:alt" content="VAPETRACK – sledování potahů e-cigarety zdarma">
+<meta name="twitter:image:alt" content="VAPETRACK – sledování potahů e-cigarety">
 
 <!-- Icons -->
 <link rel="icon" type="image/png" sizes="32x32" href="vapetrack-favicon-32.png">
@@ -86,11 +86,6 @@
   "description": "Bezplatná webová aplikace pro sledování potahů z e-cigarety s denním počtem, historií, grafy vývoje, hodinovým rozložením, denním cílem a možností zálohy dat.",
   "applicationCategory": "LifestyleApplication",
   "operatingSystem": "Any (webový prohlížeč)",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "CZK"
-  },
   "inLanguage": "cs",
   "creator": {
     "@type": "Organization",
@@ -114,10 +109,10 @@
     },
     {
       "@type": "Question",
-      "name": "Je aplikace zdarma?",
+      "name": "Potřebuju účet nebo instalaci?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano, VAPETRACK je zcela zdarma, funguje přímo v prohlížeči bez nutnosti registrace nebo stahování aplikace."
+        "text": "Ne, webová verze funguje přímo v prohlížeči bez registrace. Rozšířené funkce jsou v Android appce."
       }
     },
     {
@@ -620,6 +615,16 @@
     .bar-chart.hourly .bar-labels-row{ gap:1.5px; }
     .bar-col-label{ font-size:7.5px; letter-spacing:-0.2px; }
   }
+
+  .lock-wrap{position:relative;min-height:150px;margin-top:10px}
+  .lock-demo{filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
+  .lock-bars{display:flex;align-items:flex-end;gap:4px;height:130px}
+  .lock-bars i{flex:1;background:var(--accent-color);border-radius:3px 3px 0 0}
+  .lock-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;height:130px;overflow:hidden}
+  .lock-grid i{background:var(--accent-color);border-radius:2px}
+  .lock-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:12px}
+  .lock-btn{display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent-color);color:#111;font-weight:700;font-size:14px;text-decoration:none}
+  .theme-swatch.is-locked{opacity:.3}
 </style>
 </head>
 <body>
@@ -842,7 +847,7 @@
 
         <div class="info-section-title">Proč aplikace vznikla</div>
         <p>Nápad na VAPETRACK se zrodil z vlastní zkušenosti s kouřením e-cigarety. Při vapování člověk velmi snadno ztratí přehled o tom, kolik toho za den skutečně vykouří – potahy si dává jaksi automaticky, bez přemýšlení, a spotřeba nikotinu tak nenápadně roste, aniž by si toho byl vůbec vědom. Tenhle nedostatek přehledu pak sám o sobě přiživuje závislost, protože bez konkrétních čísel je těžké si uvědomit, jak moc se situace zhoršuje.</p>
-        <p>Proto jsem se rozhodl vytvořit nástroj, který bude potahy a celkovou spotřebu nikotinu sledovat podrobně a přehledně – aby si člověk mohl udělat reálný obrázek o svém zvyku a měl tak šanci svou závislost na nikotinu postupně dostat pod kontrolu. VAPETRACK je zcela zdarma a dostupný komukoliv, kdo chce mít svou spotřebu pod kontrolou a pokusit se tuhle závislost zkrotit.</p>
+        <p>Proto jsem se rozhodl vytvořit nástroj, který bude potahy a celkovou spotřebu nikotinu sledovat podrobně a přehledně – aby si člověk mohl udělat reálný obrázek o svém zvyku a měl tak šanci svou závislost na nikotinu postupně dostat pod kontrolu. Webová verze nabízí základní funkce, plný přehled je v Android appce.</p>
 
         <div class="info-section-title">Zaznamenávání</div>
         <ul>
@@ -1459,6 +1464,7 @@
     }
   }
   function renderTrophies(s){
+    if(!isFull) return;
     var grid = document.getElementById("trophyGrid");
     var summaryEl = document.getElementById("trophySummary");
     if(!grid) return;
@@ -1823,6 +1829,7 @@
   }
 
   function exportCSV(){
+    if(!isFull){ window.open("https://uklidnito.gumroad.com/l/vapetrack", "_blank", "noopener"); return; }
     var lines = [];
     lines.push("VAPETRACK – export dat");
     lines.push("Vygenerováno;" + csvEscape(new Date().toLocaleString("cs-CZ")));
@@ -1947,6 +1954,7 @@
   }
 
   function exportPDF(){
+    if(!isFull){ window.open("https://uklidnito.gumroad.com/l/vapetrack", "_blank", "noopener"); return; }
     var printWin = window.open("", "_blank");
     if(!printWin){ showToast("Prohlížeč zablokoval tiskové okno"); return; }
     printWin.document.open();
@@ -2050,7 +2058,7 @@
 
     var hourly = hourlyDistribution(7);
     var maxH = Math.max.apply(null, hourly);
-    if(maxH > 0){
+    if(isFull && maxH > 0){
       var peakHour = hourly.indexOf(maxH);
       var peakHourEnd = (peakHour+1) % 24;
       insight.textContent = "Nejrušnější hodina za posledních 7 dní: " + (peakHour<10?"0":"")+peakHour + ":00–" + (peakHourEnd<10?"0":"")+peakHourEnd + ":00.";
@@ -2174,6 +2182,7 @@
 
   var heatmapScrolled = false;
   function renderHeatmap(){
+    if(!isFull) return;
     var gridEl = document.getElementById("heatmapGrid");
     var monthsEl = document.getElementById("heatmapMonths");
     var summaryEl = document.getElementById("heatmapSummary");
@@ -2348,6 +2357,7 @@
   }
 
   function renderHourlyChart(){
+    if(!isFull) return;
     var hourly = hourlyDistribution(7);
     var nowHour = new Date().getHours();
     var labels = hourly.map(function(v,i){ return (i % 3 === 0) ? i : ""; });
@@ -2360,6 +2370,7 @@
   }
 
   function renderGapChart(){
+    if(!isFull) return;
     var days = gapDailyAvg(14);
     var values = days.map(function(d){ return Math.round(d.avg); });
     var todayIdx = values.length - 1;
@@ -2519,6 +2530,56 @@
     }
   }
 
+
+  // ---------- web version limits ----------
+  // true = people who already had entries before this change keep everything
+  var KEEP_FULL_FOR_EXISTING = true;
+  var TIER_KEY = "vapetrack_tier";
+  var FREE_THEMES = ["violet","cyan"];
+  var isFull = (function(){
+    var v = null;
+    try { v = localStorage.getItem(TIER_KEY); } catch(e){}
+    if(v === null){
+      v = data.entries.length ? "legacy" : "web";
+      try { localStorage.setItem(TIER_KEY, v); } catch(e){}
+    }
+    return KEEP_FULL_FOR_EXISTING && v === "legacy";
+  })();
+
+  function lockHtml(demo){
+    return '<div class="lock-wrap"><div class="lock-demo" aria-hidden="true">' + demo + '</div>' +
+      '<div class="lock-over"><a class="lock-btn" href="https://uklidnito.gumroad.com/l/vapetrack" target="_blank" rel="noopener">🔒 Odemknout v Android appce</a><span>Ukázková data</span></div></div>';
+  }
+  function applyWebLimits(){
+    if(isFull) return;
+    function bars(a){ return '<div class="lock-bars">' + a.map(function(h){ return '<i style="height:' + h + '%"></i>'; }).join("") + '</div>'; }
+    var cells = "";
+    for(var i=0;i<7*26;i++) cells += '<i style="opacity:' + (0.15 + ((i*37)%11)/13).toFixed(2) + '"></i>';
+    function lock(el, demo){
+      var card = el && el.closest(".card");
+      if(!card) return;
+      var head = card.querySelector("h2, summary");
+      Array.prototype.slice.call(card.children).forEach(function(c){ if(c !== head) c.remove(); });
+      card.insertAdjacentHTML("beforeend", lockHtml(demo));
+    }
+    lock(document.getElementById("heatmapGrid"), '<div class="lock-grid">' + cells + '</div>');
+    lock(document.getElementById("hourlyChart"), bars([5,3,2,8,30,55,40,62,48,70,35,90,66,52,75,80,45,20]));
+    lock(document.getElementById("gapChart"), bars([30,45,38,52,60,48,66,58,72,68,80,74,88,95]));
+    var summary = document.getElementById("trophySummary");
+    if(summary) summary.textContent = "🔒";
+    lock(document.getElementById("trophyGrid"), '<div style="font-size:34px;line-height:1.7;text-align:center">🏆 🌙 🔥 📅 ⭐ 🌤️ 🎯 ☀️ 💪 🏅 🥇 ✨</div>');
+    ["xpAmount","xpStreak","xpProgressLabel","xpSlogan"].forEach(function(id){
+      var el = document.getElementById(id); if(el) el.style.display = "none";
+    });
+    ["#xpCard .xp-progress-bar", "#xpCard .xp-info"].forEach(function(q){
+      var el = document.querySelector(q); if(el) el.style.display = "none";
+    });
+    ["exportPdfBtn","exportCsvBtn"].forEach(function(id){
+      var el = document.querySelector("#" + id + " .export-btn-sub");
+      if(el) el.textContent = "🔒 Dostupné v Android appce";
+    });
+  }
+
   var lastRenderDayKey = null;
   function renderAll(){
     lastRenderDayKey = dateKey(new Date());
@@ -2544,7 +2605,7 @@
   function applyTheme(id, save){
     var t = null;
     for(var i=0;i<THEMES.length;i++){ if(THEMES[i].id === id){ t = THEMES[i]; break; } }
-    if(!t) t = THEMES[0];
+    if(!t || (!isFull && FREE_THEMES.indexOf(t.id) === -1)) t = THEMES[0];
     document.documentElement.style.setProperty("--accent-color", t.accent);
     document.documentElement.style.setProperty("--accent-glow", t.glow);
     if(save){ try { localStorage.setItem(THEME_KEY, t.id); } catch(e){} }
@@ -2567,7 +2628,10 @@
       b.setAttribute("aria-label", t.name);
       b.title = t.name;
       b.style.background = t.accent;
+      var locked = !isFull && FREE_THEMES.indexOf(t.id) === -1;
+      if(locked){ b.className += " is-locked"; b.title = t.name + " 🔒"; }
       b.addEventListener("click", function(){
+        if(locked){ showToast("🔒 Tento motiv je v Android appce.", 3000); return; }
         applyTheme(t.id, true);
       });
       grid.appendChild(b);
@@ -2699,6 +2763,7 @@
   // ---------- init ----------
   var footerVersionEl = document.getElementById("footerVersion");
   if(footerVersionEl) footerVersionEl.textContent = "VAPETRACK v" + APP_VERSION;
+  applyWebLimits();
   applyTheme(getSelectedTheme(), false);
   renderThemeGrid();
   updateBrandDateTime();
