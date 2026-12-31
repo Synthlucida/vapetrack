@@ -112,7 +112,7 @@
       "name": "Potřebuju účet nebo instalaci?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ne, webová verze funguje přímo v prohlížeči bez registrace. Rozšířené funkce jsou v Android appce."
+        "text": "Ne, webová verze funguje přímo v prohlížeči bez registrace. Rozšířené funkce jsou v Android appce nebo se ve webové verzi odemknou kódem."
       }
     },
     {
@@ -452,6 +452,21 @@
     flex-shrink:0; background:var(--accent-color); color:#160a2e; border:none; border-radius:10px; padding:9px 16px;
     font-family:'Orbitron', sans-serif; font-size:11px; font-weight:700; letter-spacing:0.5px; cursor:pointer;
   }
+  .goal-stepper{
+    flex:1; min-width:0; display:flex; align-items:center; gap:4px; padding-right:4px;
+    background:rgba(255,255,255,0.06); border:1px solid var(--card-border); border-radius:10px;
+    transition:border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .goal-stepper:focus-within{ border-color:var(--accent-color); box-shadow:0 0 0 3px var(--accent-glow); }
+  .goal-input-row .goal-stepper input{ background:none; border:none; outline:none; -moz-appearance:textfield; appearance:textfield; }
+  .goal-stepper input::-webkit-inner-spin-button, .goal-stepper input::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+  .goal-input-row .goal-stepper button{
+    width:30px; height:30px; padding:0; border-radius:8px; border:1px solid var(--card-border);
+    background:rgba(255,255,255,0.06); color:var(--accent-color); font-size:15px; line-height:1;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  }
+  .goal-input-row .goal-stepper button:hover{ border-color:var(--accent-color); }
+  .goal-input-row .goal-stepper button:active{ background:var(--accent-color); color:#160a2e; }
   .goal-progress-wrap{ margin-top:14px; }
   .goal-progress-bar{ width:100%; height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; }
   .goal-progress-fill{ height:100%; background:var(--good); transition:width 0.4s ease, background 0.4s ease; }
@@ -819,7 +834,11 @@
     <section class="card goal-card">
       <h2>Denní cíl</h2>
       <div class="goal-input-row">
-        <input type="number" id="goalInput" min="0" max="10000" step="1" inputmode="numeric" placeholder="např. 30">
+        <div class="goal-stepper">
+          <input type="number" id="goalInput" min="0" max="10000" step="1" inputmode="numeric" placeholder="např. 30">
+          <button type="button" data-step="-1" aria-label="Snížit cíl">−</button>
+          <button type="button" data-step="1" aria-label="Zvýšit cíl">+</button>
+        </div>
         <button id="goalSaveBtn">Uložit</button>
       </div>
       <div class="goal-progress-wrap" id="goalProgressWrap" hidden>
@@ -858,7 +877,7 @@
 
         <div class="info-section-title">Proč aplikace vznikla</div>
         <p>Nápad na VAPETRACK se zrodil z vlastní zkušenosti s kouřením e-cigarety. Při vapování člověk velmi snadno ztratí přehled o tom, kolik toho za den skutečně vykouří – potahy si dává jaksi automaticky, bez přemýšlení, a spotřeba nikotinu tak nenápadně roste, aniž by si toho byl vůbec vědom. Tenhle nedostatek přehledu pak sám o sobě přiživuje závislost, protože bez konkrétních čísel je těžké si uvědomit, jak moc se situace zhoršuje.</p>
-        <p>Proto jsem se rozhodl vytvořit nástroj, který bude potahy a celkovou spotřebu nikotinu sledovat podrobně a přehledně – aby si člověk mohl udělat reálný obrázek o svém zvyku a měl tak šanci svou závislost na nikotinu postupně dostat pod kontrolu. Webová verze nabízí základní funkce, plný přehled je v Android appce.</p>
+        <p>Proto jsem se rozhodl vytvořit nástroj, který bude potahy a celkovou spotřebu nikotinu sledovat podrobně a přehledně – aby si člověk mohl udělat reálný obrázek o svém zvyku a měl tak šanci svou závislost na nikotinu postupně dostat pod kontrolu. Webová verze nabízí základní funkce, plný přehled je v Android appce, nebo ho ve webové verzi odemkneš kódem (tlačítko „Mám kód“).</p>
 
         <div class="info-section-title">Zaznamenávání</div>
         <ul>
@@ -984,7 +1003,7 @@
           </button>
           <button type="button" class="export-btn" id="backupExportBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
-            <span class="export-btn-label">Zálohovat data (JSON)<span class="export-btn-sub">Kompletní záloha všech záznamů a nastavení</span></span>
+            <span class="export-btn-label">Zálohovat data (JSON)<span class="export-btn-sub">Kompletní záloha všech záznamů a nastavení, včetně odemčení kódem</span></span>
           </button>
           <button type="button" class="export-btn" id="backupImportBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 19h16"/></svg>
@@ -1639,6 +1658,14 @@
 
   function renderXP(){
     var state = computeXPState();
+    // the joke sits in the free hero card, so it is set even when the XP card is locked
+    var jokeEl = document.getElementById("heroJoke");
+    if(jokeEl){
+      // it praises progress, so it only shows after a finished day below the usual average
+      jokeEl.textContent = state.streakDays >= 1 ? "😄 " + pickDailyJoke() : "";
+      jokeEl.hidden = state.streakDays < 1;
+    }
+    if(!isFull) return;
     var info = computeLevelInfo(state.xp);
 
     document.getElementById("xpLevel").textContent = "Level " + info.level;
@@ -1659,13 +1686,6 @@
     }
 
     document.getElementById("xpSlogan").textContent = pickSlogan(state);
-    // the joke praises progress, so it only shows after a finished day below the usual average
-    var jokeEl = document.getElementById("heroJoke");
-    if(jokeEl){
-      jokeEl.textContent = state.streakDays >= 1 ? "😄 " + pickDailyJoke() : "";
-      jokeEl.hidden = state.streakDays < 1;
-    }
-
     state.level = info.level;
     renderTrophies(state);
 
@@ -1777,6 +1797,8 @@
       exportedAt: new Date().toISOString(),
       data: data
     };
+    // a full version unlocked by code travels with the backup
+    try { if(localStorage.getItem(UNLOCK_KEY) === UNLOCK_HASH) payload.unlock = UNLOCK_HASH; } catch(e){}
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
     var fileDate = localDateStamp();
     downloadBlob(blob, "vapetrack-zaloha-" + fileDate + ".json");
@@ -1816,7 +1838,7 @@
       var goal = cleanGoal(incoming.goal);
       var cleanedExcluded = cleanExcluded(incoming.excludedDays);
 
-      pendingImport = { entries: cleanedEntries, goal: goal, excludedDays: cleanedExcluded, hadBackup: incoming.hasExportedBackup === true };
+      pendingImport = { entries: cleanedEntries, goal: goal, excludedDays: cleanedExcluded, hadBackup: incoming.hasExportedBackup === true, unlock: parsed.unlock === UNLOCK_HASH };
       var dateLabel = "neznámé datum";
       if(typeof parsed.exportedAt === "string" && /^\d{4}-\d{2}-\d{2}T/.test(parsed.exportedAt)){
         var dd = new Date(parsed.exportedAt);
@@ -1839,8 +1861,18 @@
     data.goal = pendingImport.goal;
     data.excludedDays = pendingImport.excludedDays || [];
     if(pendingImport.hadBackup) data.hasExportedBackup = true;
-    saveData();
+    var saved = saveData();
+    var unlock = pendingImport.unlock;
     pendingImport = null;
+    // unlock only after the data is safely stored, then reload so the locked cards are rebuilt
+    if(unlock && saved && !isFull){
+      try {
+        localStorage.setItem(UNLOCK_KEY, UNLOCK_HASH);
+        try { sessionStorage.setItem("vapetrack_just_unlocked", "1"); } catch(e){}
+        location.reload();
+        return;
+      } catch(e){}
+    }
     renderAll();
     showToast("Záloha obnovena");
   }
@@ -2449,7 +2481,7 @@
 
   function renderGoal(){
     var input = document.getElementById("goalInput");
-    if(document.activeElement !== input){
+    if(document.activeElement !== input && !input.dataset.dirty){
       input.value = data.goal !== null ? data.goal : "";
     }
     var wrap = document.getElementById("goalProgressWrap");
@@ -2596,15 +2628,13 @@
     var summary = document.getElementById("trophySummary");
     if(summary) summary.textContent = "🔒";
     lock(document.getElementById("trophyGrid"), '<div style="font-size:34px;line-height:1.7;text-align:center">🏆 🌙 🔥 📅 ⭐ 🌤️ 🎯 ☀️ 💪 🏅 🥇 ✨</div>');
-    ["xpAmount","xpStreak","xpProgressLabel","xpSlogan"].forEach(function(id){
-      var el = document.getElementById(id); if(el) el.style.display = "none";
-    });
-    ["#xpCard .xp-progress-bar", "#xpCard .xp-info"].forEach(function(q){
-      var el = document.querySelector(q); if(el) el.style.display = "none";
-    });
+    var xpCard = document.getElementById("xpCard");
+    if(xpCard){
+      xpCard.innerHTML = '<h2>XP a levely</h2>' + lockHtml(bars([20,28,25,36,42,40,52,58,55,66,74,80,88,95]));
+    }
     ["exportPdfBtn","exportCsvBtn"].forEach(function(id){
       var el = document.querySelector("#" + id + " .export-btn-sub");
-      if(el) el.textContent = "🔒 Dostupné v Android appce";
+      if(el) el.textContent = "🔒 V Android appce nebo s kódem";
     });
   }
 
@@ -2617,7 +2647,8 @@
       try {
         if(sessionStorage.getItem("vapetrack_just_unlocked")){
           sessionStorage.removeItem("vapetrack_just_unlocked");
-          showToast("🔓 Plná verze odemčena", 3200);
+          // after the first render, so the trophy message does not overwrite it
+          setTimeout(function(){ showToast("🔓 Plná verze odemčena", 3200); }, 0);
         }
       } catch(e){}
       return;
@@ -2698,7 +2729,7 @@
       var locked = !isFull && FREE_THEMES.indexOf(t.id) === -1;
       if(locked){ b.className += " is-locked"; b.title = t.name + " 🔒"; }
       b.addEventListener("click", function(){
-        if(locked){ showToast("🔒 Tento motiv je v Android appce.", 3000); return; }
+        if(locked){ showToast("🔒 Tento motiv je v Android appce, nebo ho odemkni kódem.", 3000); return; }
         applyTheme(t.id, true);
       });
       grid.appendChild(b);
@@ -2722,7 +2753,15 @@
   document.getElementById("goalInput").addEventListener("keydown", function(e){
     if(e.key === "Enter"){ e.preventDefault(); document.getElementById("goalSaveBtn").click(); this.blur(); }
   });
+  document.querySelectorAll(".goal-stepper button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var input = document.getElementById("goalInput");
+      if(Number(btn.getAttribute("data-step")) > 0) input.stepUp(); else input.stepDown();
+      input.dataset.dirty = "1";
+    });
+  });
   document.getElementById("goalSaveBtn").addEventListener("click", function(){
+    delete document.getElementById("goalInput").dataset.dirty;
     var v = document.getElementById("goalInput").value;
     var n = Number(v);
     if(v !== "" && isFinite(n) && n > MAX_GOAL){ n = MAX_GOAL; document.getElementById("goalInput").value = n; }
