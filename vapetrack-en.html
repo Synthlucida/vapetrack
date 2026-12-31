@@ -625,6 +625,16 @@
   .lock-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:12px}
   .lock-btn{display:inline-block;padding:10px 16px;border-radius:10px;background:var(--accent-color);color:#111;font-weight:700;font-size:14px;text-decoration:none}
   .theme-swatch.is-locked{opacity:.3}
+
+  /* ---- unlock by code ---- */
+  .lock-code{background:rgba(12,9,22,0.85)}
+  #unlockDialog{width:min(340px, calc(100% - 32px));background:#160f28;color:#fff;border:1px solid var(--accent-color);border-radius:18px;padding:22px 20px;text-align:center}
+  #unlockDialog::backdrop{background:rgba(3,2,8,0.72)}
+  #unlockDialog label{display:block;font-size:13.5px;margin-bottom:12px}
+  #unlockCode{width:100%;font-family:'Poppins', sans-serif;font-size:16px;text-align:center;padding:10px;border-radius:10px;border:1px solid var(--card-border);background:rgba(255,255,255,0.06);color:#fff}
+  #unlockError{min-height:18px;font-size:12px;color:var(--bad);margin:8px 0}
+  .unlock-actions{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+  #unlockDialog a{font-size:12px;color:var(--accent-color)}
 </style>
 </head>
 <body>
@@ -657,6 +667,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.4 2.6 3.8 5.9 3.8 9.5s-1.4 6.9-3.8 9.5c-2.4-2.6-3.8-5.9-3.8-9.5S9.6 5.1 12 2.5z"/></svg>
             CZ
           </a>
+          <button class="pill-btn unlock-open" id="unlockOpen" type="button">🔓 I have a code</button>
         </div>
         <div class="theme-panel hidden" id="themePanel">
           <div class="theme-panel-title">Color theme</div>
@@ -1020,6 +1031,19 @@
     </div>
   </div>
 </div>
+
+<dialog id="unlockDialog" aria-label="Enter your code to unlock the full version">
+  <form id="unlockForm">
+    <label for="unlockCode">Enter your code to unlock the full version</label>
+    <input id="unlockCode" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div id="unlockError" role="alert"></div>
+    <div class="unlock-actions">
+      <button type="submit" class="pill-btn">Unlock</button>
+      <button type="button" class="pill-btn" id="unlockClose">Close</button>
+    </div>
+  </form>
+  <a href="https://uklidnito.gumroad.com/l/vapetrack" target="_blank" rel="noopener">No code? Get it on Gumroad</a>
+</dialog>
 
 <div class="toast" id="toast"></div>
 
@@ -2532,6 +2556,9 @@
   var KEEP_FULL_FOR_EXISTING = true;
   var TIER_KEY = "vapetrack_tier";
   var FREE_THEMES = ["violet","cyan"];
+  // full version unlocked by code – only the SHA-256 hash of the code is stored here
+  var UNLOCK_HASH = "f41695741e7e4f19956db7686f6d72b1399682496131a42a02fd440b225b2f4b";
+  var UNLOCK_KEY = "vapetrack_unlock";
   var isFull = (function(){
     var v = null;
     try { v = localStorage.getItem(TIER_KEY); } catch(e){}
@@ -2539,12 +2566,13 @@
       v = data.entries.length ? "legacy" : "web";
       try { localStorage.setItem(TIER_KEY, v); } catch(e){}
     }
+    try { if(localStorage.getItem(UNLOCK_KEY) === UNLOCK_HASH) return true; } catch(e){}
     return KEEP_FULL_FOR_EXISTING && v === "legacy";
   })();
 
   function lockHtml(demo){
     return '<div class="lock-wrap"><div class="lock-demo" aria-hidden="true">' + demo + '</div>' +
-      '<div class="lock-over"><a class="lock-btn" href="https://uklidnito.gumroad.com/l/vapetrack" target="_blank" rel="noopener">🔒 Unlock in the Android app</a><span>Sample data</span></div></div>';
+      '<div class="lock-over"><a class="lock-btn" href="https://uklidnito.gumroad.com/l/vapetrack" target="_blank" rel="noopener">🔒 Unlock in the Android app</a><button type="button" class="pill-btn lock-code unlock-open">🔓 I have a code</button><span>Sample data</span></div></div>';
   }
   function applyWebLimits(){
     if(isFull) return;
@@ -2573,6 +2601,45 @@
     ["exportPdfBtn","exportCsvBtn"].forEach(function(id){
       var el = document.querySelector("#" + id + " .export-btn-sub");
       if(el) el.textContent = "🔒 Available in the Android app";
+    });
+  }
+
+  // ---------- unlock by code ----------
+  function initUnlock(){
+    if(isFull){
+      var openBtn = document.getElementById("unlockOpen");
+      if(openBtn) openBtn.remove();
+      // confirmation after the reload that follows a successful unlock
+      try {
+        if(sessionStorage.getItem("vapetrack_just_unlocked")){
+          sessionStorage.removeItem("vapetrack_just_unlocked");
+          showToast("🔓 Full version unlocked", 3200);
+        }
+      } catch(e){}
+      return;
+    }
+    var dlg = document.getElementById("unlockDialog");
+    var input = document.getElementById("unlockCode");
+    var msg = document.getElementById("unlockError");
+    // delegated: the buttons in locked cards are created by applyWebLimits()
+    document.addEventListener("click", function(ev){
+      if(!ev.target.closest || !ev.target.closest(".unlock-open")) return;
+      input.value = ""; msg.textContent = "";
+      dlg.showModal(); input.focus();
+    });
+    document.getElementById("unlockClose").addEventListener("click", function(){ dlg.close(); });
+    document.getElementById("unlockForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var code = input.value.trim().toUpperCase();
+      if(!window.crypto || !crypto.subtle){ msg.textContent = "The code could not be checked in this browser. Open the page over https."; return; }
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)).then(function(buf){
+        var hex = Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+        if(hex !== UNLOCK_HASH){ msg.textContent = "That code is not correct. Check it and try again."; return; }
+        try { localStorage.setItem(UNLOCK_KEY, UNLOCK_HASH); }
+        catch(e){ msg.textContent = "This browser is not saving data (private mode?), so the code cannot be stored."; return; }
+        try { sessionStorage.setItem("vapetrack_just_unlocked", "1"); } catch(e){}
+        location.reload();
+      });
     });
   }
 
@@ -2752,6 +2819,8 @@
   });
   // CZ and EN versions share the same data – keep other open tabs in sync so a stale tab can't overwrite newer data
   window.addEventListener("storage", function(e){
+    // unlocked in another tab (or the other language version) -> reload to unlock here too
+    if(e.key === UNLOCK_KEY && !isFull){ location.reload(); return; }
     if(e.key === STORAGE_KEY || e.key === null){ data = loadData(); renderAll(); }
     if(e.key === THEME_KEY || e.key === null){ applyTheme(getSelectedTheme(), false); }
   });
@@ -2760,6 +2829,7 @@
   var footerVersionEl = document.getElementById("footerVersion");
   if(footerVersionEl) footerVersionEl.textContent = "VAPETRACK v" + APP_VERSION;
   applyWebLimits();
+  initUnlock();
   applyTheme(getSelectedTheme(), false);
   renderThemeGrid();
   updateBrandDateTime();
